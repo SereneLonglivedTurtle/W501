@@ -16,6 +16,9 @@ jobs:
   deploy:
     name: Build and Deploy
     runs-on: ubuntu-latest
+    # 将 Secret 映射为环境变量，以避免在 if 条件中直接解析 secrets 带来的问题
+    env:
+      APP_RUNNER_ARN: ${{ secrets.APP_RUNNER_ARN }}
 
     steps:
       - name: Checkout code
@@ -47,10 +50,9 @@ jobs:
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
       - name: Deploy to App Runner
-        # 只有当 APP_RUNNER_ARN 被设置时才尝试部署
-        if: secrets.APP_RUNNER_ARN != ''
+        # 使用环境变量进行条件检查，这是更稳健的做法
+        if: env.APP_RUNNER_ARN != ''
         run: |
-          echo "Starting deployment for App Runner service: ${{ secrets.APP_RUNNER_ARN }}"
+          echo "Starting deployment for App Runner service: ${{ env.APP_RUNNER_ARN }}"
           aws apprunner start-deployment \
-            --service-arn ${{ secrets.APP_RUNNER_ARN }}
-
+            --service-arn ${{ env.APP_RUNNER_ARN }}
